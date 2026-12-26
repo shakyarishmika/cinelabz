@@ -196,7 +196,7 @@ const getFsEl = () => document.fullscreenElement || document.webkitFullscreenEle
 // subtitles = [{ label, url }]   (url = direct link to .srt / .vtt)
 // qualities = ["1080p","720p"] (separate links) + quality = current one + onQuality(label)
 // For .m3u8 links the qualities come from the playlist itself.
-export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey, title, qualities = [], quality = "", onQuality, isHls }) {
+export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey, title, qualities = [], quality = "", onQuality, isHls, onProgress, onNext, nextLabel }) {
   const boxRef = useRef(null);
   const videoRef = useRef(null);
   const barRef = useRef(null);
@@ -255,6 +255,8 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
   const [size, setSize] = useState(100); // %
   const [boxBg, setBoxBg] = useState(false); // dark box behind the text (off by default)
   const [lift, setLift] = useState(0); // move subtitles up/down
+  const [endCard, setEndCard] = useState(false); // "Up next" card after an episode ends
+  const [count, setCount] = useState(8);
   const [ambient, setAmbient] = useState(true); // soft glow around the player that follows the picture
   const [cueIdx, setCueIdx] = useState([]);
 
@@ -453,6 +455,19 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = rate;
   }, [rate]);
+
+  // "Up next": count down 8 seconds, then start the next episode
+  useEffect(() => {
+    if (!endCard) return;
+    if (count <= 0) {
+      setEndCard(false);
+      onNext?.();
+      return;
+    }
+    const t = setTimeout(() => setCount((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endCard, count]);
 
   // Ambient light: draw a tiny copy of the picture and blur it behind the player
   useEffect(() => {
@@ -657,6 +672,7 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
     if (retries.current && v.currentTime - retryFrom.current > 15) retries.current = 0; // playing fine again
     if (posKey && Date.now() - lastSave.current > 5000) {
       lastSave.current = Date.now();
+      onProgress?.(v.currentTime, v.duration);
       try {
         localStorage.setItem(posKey, String(v.currentTime));
       } catch {
@@ -813,9 +829,18 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
         controlsList="nodownload noremoteplayback"
         disableRemotePlayback
         className="absolute inset-0 w-full h-full object-contain bg-black"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setEndCard(false);
+        }}
         onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          if (onNext) {
+            setCount(8);
+            setEndCard(true);
+          }
+        }}
         onWaiting={() => {
           setWaiting(true);
           // stuck loading for 20s without an error -> reload at the same spot
@@ -1120,6 +1145,34 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
                 {r === 1 ? "Normal" : `${r}x`}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---------- up next (series) ---------- */}
+      {endCard && (
+        <div
+          className="absolute z-[44] inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-20 sm:w-80 rounded-2xl bg-neutral-950/97 border border-red-600/50 shadow-2xl shadow-black/70 p-4"
+          onPointerUp={(e) => e.stopPropagation()}
+        >
+          <p className="text-[10px] font-black uppercase tracking-widest text-red-400">Up next in {count}s</p>
+          <p className="text-sm font-bold mt-1 truncate">{nextLabel}</p>
+          <div className="mt-3 h-1 rounded-full bg-white/15 overflow-hidden">
+            <div className="h-full bg-red-600 transition-all duration-1000 ease-linear" style={{ width: `${((8 - count) / 8) * 100}%` }} />
+          </div>
+          <div className="flex gap-2 mt-3">
+            <button
+              onClick={() => {
+                setEndCard(false);
+                onNext?.();
+              }}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-xl text-sm font-bold cursor-pointer transition"
+            >
+              Play now
+            </button>
+            <button onClick={() => setEndCard(false)} className="bg-white/10 hover:bg-white/20 px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition">
+              Cancel
+            </button>
           </div>
         </div>
       )}

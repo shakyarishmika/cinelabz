@@ -20,6 +20,8 @@ import TmdbAttribution from "./TmdbAttribution";
 import RecentUploads from "./RecentUploads";
 import AdultBadge from "./AdultBadge";
 import ServerBar from "./ServerBar";
+import Novie from "./Novie";
+import ContinueWatching from "./ContinueWatching";
 import { SERVER_SLOTS } from "./servers";
 import AdvancedPlayer from "./AdvancedPlayer";
 import RequestPage from "./RequestPage";
@@ -79,6 +81,26 @@ const SOCIAL_LINKS = [
     ),
   },
 ];
+
+// filter chip look (home page)
+const chip = (on) =>
+  `flex-shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition cursor-pointer ${
+    on ? "bg-red-600 border-red-600 text-white shadow-lg shadow-red-600/30" : "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white"
+  }`;
+
+// global look: smooth scroll, dark scrollbars, red selection / focus, animations
+const GLOBAL_CSS = `
+html{scroll-behavior:smooth}
+::selection{background:#dc2626;color:#fff}
+*{scrollbar-width:thin;scrollbar-color:#3f3f46 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:9999px}
+::-webkit-scrollbar-track{background:transparent}
+:focus-visible{outline:2px solid #ef4444;outline-offset:2px;border-radius:6px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+`;
 
 const onImgError = (fallback) => (e) => {
   if (e.target.src !== fallback) e.target.src = fallback;
@@ -154,6 +176,11 @@ export default function Home() {
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   const [server, setServer] = useState("main"); // main | s2 | s3 | s4
+  const [sortBy, setSortBy] = useState("new"); // new | rating | az
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(null);
+  const [showTop, setShowTop] = useState(false);
+  const [continueList, setContinueList] = useState([]);
   const [selectedActor, setSelectedActor] = useState(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
@@ -428,7 +455,10 @@ export default function Home() {
 
   // ---------- Navbar scroll animation ----------
   useEffect(() => {
-    const handleScroll = () => setScrollProgress(Math.min(window.scrollY / 150, 1));
+    const handleScroll = () => {
+      setScrollProgress(Math.min(window.scrollY / 150, 1));
+      setShowTop(window.scrollY > 800);
+    };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -453,7 +483,7 @@ export default function Home() {
   const genres = ["All", "Action", "Sci-Fi", "Thriller", "Adventure", "Drama", "Crime", "Fantasy"];
 
   // ---------- Filtering ----------
-  const filteredMovies = movies.filter((item) => {
+  const filteredBase = movies.filter((item) => {
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -475,6 +505,12 @@ export default function Home() {
 
     return matchesSearch && matchesLang && matchesGenre && matchesType;
   });
+  const filteredMovies =
+    sortBy === "rating"
+      ? [...filteredBase].sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0))
+      : sortBy === "az"
+      ? [...filteredBase].sort((a, b) => a.title.localeCompare(b.title))
+      : filteredBase;
 
   // ---------- Search mode + pagination ----------
   const isSearchActive = searchQuery.trim().length > 0;
@@ -486,7 +522,7 @@ export default function Home() {
   // Go back to page 1 whenever the search / filters change
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, selectedType, selectedLanguage, selectedGenre]);
+  }, [searchQuery, selectedType, selectedLanguage, selectedGenre, sortBy]);
 
   const goToPage = (p) => {
     setPage(p);
@@ -598,7 +634,13 @@ export default function Home() {
     }
   };
 
-  const handleSelectMovie = (item) => {
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2600);
+  };
+
+  const handleSelectMovie = (item, opts) => {
     setShowRequest(false);
     setShowContact(false);
     setShowDmca(false);
@@ -607,6 +649,13 @@ export default function Home() {
     setSelectedSeason(firstSeasonNo(item));
     setSelectedEpisode(firstEpisodeNo(item));
     setSelectedQuality(firstQuality(item.seasons?.[0]?.episodes?.[0] || item));
+    if (opts?.season) {
+      // "Continue watching": open the episode you stopped at
+      setSelectedSeason(opts.season);
+      setSelectedEpisode(opts.episode || 1);
+      const ep = item.seasons?.find((x) => x.number === opts.season)?.episodes?.find((x) => x.number === opts.episode);
+      if (ep) setSelectedQuality(firstQuality(ep));
+    }
     window.history.pushState({}, "", `/?movie=${item.id}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -715,6 +764,46 @@ export default function Home() {
     setServer("main"); // new film / episode -> back to Main
   }, [selectedId, selectedSeason, selectedEpisode]);
   const recentAll = movies.slice(0, 16); // newest first (titles added from the admin panel)
+  const hasFlagged = movies.some((m) => m.trending);
+  const trendingNow = [...trendingMovies, ...trendingSeries].slice(0, 12);
+
+  // next episode of a series (for the "Up next" card and the Next episode button)
+  const nextEp = (() => {
+    if (!selectedMovie?.seasons || !activeSeason || !activeEpisode) return null;
+    const eps = activeSeason.episodes;
+    const k = eps.findIndex((e) => e.number === activeEpisode.number);
+    if (k >= 0 && k + 1 < eps.length) return { season: activeSeason.number, episode: eps[k + 1].number, title: eps[k + 1].title };
+    const ns = selectedMovie.seasons[selectedMovie.seasons.findIndex((s) => s.number === activeSeason.number) + 1];
+    return ns?.episodes?.length ? { season: ns.number, episode: ns.episodes[0].number, title: ns.episodes[0].title } : null;
+  })();
+  const goNext = () => {
+    if (!nextEp) return;
+    setSelectedSeason(nextEp.season);
+    setSelectedEpisode(nextEp.episode);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // remember how far you watched (home page "Continue watching")
+  const saveProgress = (t, d) => {
+    if (!selectedMovie || !d || !isFinite(d)) return;
+    try {
+      const list = JSON.parse(localStorage.getItem("cl-continue") || "[]").filter((x) => String(x.id) !== String(selectedMovie.id));
+      if (t > 30 && t < d - 45) list.unshift({ id: selectedMovie.id, season: activeSeason?.number ?? null, episode: activeEpisode?.number ?? null, t, d, at: Date.now() });
+      localStorage.setItem("cl-continue", JSON.stringify(list.slice(0, 12)));
+    } catch {
+      /* ignore */
+    }
+  };
+  useEffect(() => {
+    try {
+      setContinueList(JSON.parse(localStorage.getItem("cl-continue") || "[]"));
+    } catch {
+      setContinueList([]);
+    }
+  }, [selectedId, showContact, showRequest]);
+  const continueEntries = continueList
+    .map((c) => ({ c, item: movies.find((m) => String(m.id) === String(c.id)) }))
+    .filter((x) => x.item);
   const downloadTitle = activeEpisode
     ? `${selectedMovie.title} S${activeSeason.number}E${activeEpisode.number}`
     : selectedMovie?.title;
@@ -745,7 +834,7 @@ export default function Home() {
   const renderCard = (item) => (
     <div
       onClick={() => handleSelectMovie(item)}
-      className="group relative bg-neutral-900 rounded-2xl overflow-hidden border border-white/5 cursor-pointer hover:-translate-y-2 transition-all duration-300 shadow-xl"
+      className="group relative rounded-2xl overflow-hidden cursor-pointer bg-neutral-900 border border-white/5 hover:border-red-600/40 hover:-translate-y-2 transition-all duration-300 shadow-xl hover:shadow-2xl hover:shadow-red-600/20"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-neutral-800">
         <img
@@ -755,21 +844,26 @@ export default function Home() {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           onError={onImgError(FALLBACK_POSTER)}
         />
-        <span className="absolute top-3 right-3 bg-black/60 text-red-500 text-xs px-3 py-1 rounded-full font-bold">
-          {item.quality || "HD"}
-        </span>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-80 group-hover:opacity-100 transition" />
+        <span className="absolute top-3 right-3 bg-black/70 text-red-400 text-[11px] px-2.5 py-1 rounded-full font-bold">{item.quality || "HD"}</span>
         {item.adult && (
           <span className="absolute top-3 left-3">
             <AdultBadge size="sm" />
           </span>
         )}
+        <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+          <span className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl shadow-red-600/50 scale-75 group-hover:scale-100 transition-transform duration-300">
+            <svg viewBox="0 0 24 24" className="w-7 h-7 ml-0.5 text-white" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+        </span>
+        {item.rating && <span className="absolute bottom-2 left-2 bg-black/70 text-yellow-400 text-[11px] font-bold px-2 py-0.5 rounded-full">⭐ {item.rating}</span>}
+        {item.type === "series" && <span className="absolute bottom-2 right-2 bg-red-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-full">SERIES</span>}
       </div>
       <div className="p-3 sm:p-4">
-        <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-          <span className="truncate pr-2">{item.genres?.slice(0, 2).join(" / ") || item.category}</span>
-          <span className="text-yellow-400 font-bold flex-shrink-0">⭐ {item.rating}</span>
-        </div>
-        <h3 className="font-bold text-sm sm:text-base text-white group-hover:text-red-500 truncate">{item.title}</h3>
+        <h3 className="font-bold text-sm sm:text-base text-white group-hover:text-red-500 truncate transition">{item.title}</h3>
+        <p className="text-xs text-gray-400 truncate mt-0.5">{item.genres?.slice(0, 2).join(" / ") || item.category}</p>
       </div>
     </div>
   );
@@ -1316,6 +1410,8 @@ export default function Home() {
           onBack={handleBackToHome}
           tg={tg}
           onConnectTelegram={BOT_USERNAME ? connectTelegram : null}
+          movies={movies}
+          onOpenTitle={handleSelectMovie}
         />
       ) : selectedActor ? (
         <div className="pt-28 sm:pt-36 w-full min-w-0 max-w-7xl mx-auto px-6 pb-16 space-y-8">
@@ -1377,7 +1473,7 @@ export default function Home() {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(window.location.href);
-                  alert("Movie link copied to clipboard!");
+                  showToast("Link copied ✓");
                 } catch {
                   window.prompt("Copy this link:", window.location.href);
                 }
@@ -1452,6 +1548,9 @@ export default function Home() {
                 key={`${selectedMovie.id}-${activeSeason?.number ?? 0}-${activeEpisode?.number ?? 0}`}
                 src={finalSrc}
                 isHls={isHlsUrl}
+                onProgress={saveProgress}
+                onNext={nextEp ? goNext : undefined}
+                nextLabel={nextEp ? `S${nextEp.season} · E${nextEp.episode}${nextEp.title ? ` — ${nextEp.title}` : ""}` : ""}
                 poster={selectedMovie.backdrop || selectedMovie.poster || FALLBACK_POSTER}
                 subtitles={subtitleList}
                 title={downloadTitle}
@@ -1467,6 +1566,14 @@ export default function Home() {
             )}
 
             <ServerBar servers={serverList} value={altId} onChange={setServer} />
+
+            {nextEp && (
+              <div className="flex justify-end">
+                <button onClick={goNext} className="bg-white/10 hover:bg-red-600 border border-white/10 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+                  Next episode: S{nextEp.season} · E{nextEp.episode} →
+                </button>
+              </div>
+            )}
 
             {/* TV series: season dropdown + episode list */}
             {selectedMovie.seasons && (
@@ -1643,7 +1750,7 @@ export default function Home() {
           {showHero && !heroItem && showSkeleton && <div className="h-[100svh] w-full bg-neutral-900 animate-pulse" />}
           {showHero && heroItem && (
             <div
-              className="relative h-[100svh] w-full flex items-end p-6 sm:p-16 overflow-hidden"
+              className="relative h-[100svh] min-h-[560px] w-full flex items-end overflow-hidden"
               onMouseEnter={() => setHeroPaused(true)}
               onMouseLeave={() => setHeroPaused(false)}
             >
@@ -1654,36 +1761,50 @@ export default function Home() {
                     src={s.item.backdrop || FALLBACK_POSTER}
                     alt={s.item.title}
                     className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === heroIndex ? "opacity-100" : "opacity-0"}`}
+                    style={{ animation: i === heroIndex ? "kenburns 18s ease-out both" : "none" }}
                     onError={onImgError(FALLBACK_POSTER)}
                   />
                 ))}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/50 to-black/30"></div>
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/40 to-transparent"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/55 to-black/25" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/50 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
               </div>
 
-              <div key={heroItem.id} className="relative z-10 max-w-2xl space-y-5 pb-10 animate-[fadeIn_0.8s_ease]">
-                <div className="flex items-center gap-3">
-                  <span className="bg-red-600 text-white text-xs px-3 py-1 rounded-full font-black uppercase">
-                    {activeHero.label}
-                  </span>
-                  <span className="text-yellow-400 font-bold text-sm">⭐ {heroItem.rating}</span>
+              <div key={heroItem.id} className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pb-24 sm:pb-28 space-y-5 animate-[fadeIn_0.8s_ease]">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="bg-red-600 text-white text-[11px] px-3 py-1 rounded-full font-black uppercase tracking-wider shadow-lg shadow-red-600/40">{activeHero.label}</span>
+                  {heroItem.rating && <span className="text-yellow-300 font-bold text-sm bg-black/50 px-2.5 py-1 rounded-full">⭐ {heroItem.rating}</span>}
+                  {heroItem.year && <span className="text-gray-200 text-sm font-semibold bg-black/50 px-2.5 py-1 rounded-full">{heroItem.year}</span>}
+                  {heroItem.language && <span className="text-gray-200 text-sm font-semibold bg-black/50 px-2.5 py-1 rounded-full">🌐 {heroItem.language}</span>}
                   {heroItem.adult && <AdultBadge size="md" />}
                 </div>
-                <h1 className="text-4xl sm:text-6xl font-black text-white">{heroItem.title}</h1>
-                <p className="text-gray-300 text-sm sm:text-base line-clamp-3">
-                  {heroItem.overview || heroItem.sinhalaDescription}
-                </p>
-                <div className="flex items-center gap-4 pt-3">
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.05] max-w-3xl drop-shadow-2xl">{heroItem.title}</h1>
+                {(heroItem.genres?.length ? heroItem.genres : (heroItem.category || "").split("/").map((x) => x.trim()).filter(Boolean)).length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {(heroItem.genres?.length ? heroItem.genres : (heroItem.category || "").split("/").map((x) => x.trim()).filter(Boolean)).slice(0, 4).map((g) => (
+                      <span key={g} className="text-[11px] font-semibold tracking-wide text-gray-200 border border-white/25 rounded-full px-3 py-1">{g}</span>
+                    ))}
+                  </div>
+                )}
+                <p className="text-gray-300 text-sm sm:text-lg line-clamp-3 max-w-2xl leading-relaxed">{heroItem.overview || heroItem.sinhalaDescription}</p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     onClick={() => handleSelectMovie(heroItem)}
-                    className="bg-red-600 hover:bg-red-700 text-white px-8 py-3.5 rounded-2xl font-bold flex items-center gap-3 shadow-xl cursor-pointer"
+                    className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white px-8 py-3.5 rounded-2xl font-bold flex items-center gap-3 shadow-2xl shadow-red-600/40 hover:-translate-y-0.5 transition cursor-pointer"
                   >
                     ▶ Watch Now
+                  </button>
+                  <button
+                    onClick={() => document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" })}
+                    className="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-6 py-3.5 rounded-2xl font-semibold transition cursor-pointer"
+                  >
+                    Browse all ↓
                   </button>
                 </div>
 
                 {heroSlides.length > 1 && (
-                  <div className="flex items-center gap-2 pt-4">
+                  <div className="flex items-center gap-2 pt-3">
+                    <button onClick={() => setHeroIndex((i) => (i - 1 + heroSlides.length) % heroSlides.length)} aria-label="Previous" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer">‹</button>
                     {heroSlides.map((s, i) => (
                       <button
                         key={s.item.id}
@@ -1692,15 +1813,18 @@ export default function Home() {
                         className={`h-1.5 rounded-full transition-all duration-500 ${i === heroIndex ? "w-8 bg-red-600" : "w-3 bg-white/30 hover:bg-white/60"}`}
                       />
                     ))}
+                    <button onClick={() => setHeroIndex((i) => (i + 1) % heroSlides.length)} aria-label="Next" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer">›</button>
                   </div>
                 )}
               </div>
-              <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }`}</style>
+              <div className="pointer-events-none absolute bottom-5 inset-x-0 hidden sm:flex justify-center text-white/60 text-xl animate-bounce">⌄</div>
             </div>
           )}
 
-          {showHero && recentAll.length > 0 && (
-            <div className="max-w-7xl w-full mx-auto px-6 pt-10">
+          {showHero && (continueEntries.length > 0 || recentAll.length > 0) && (
+            <div className="max-w-7xl w-full mx-auto px-6 pt-10 space-y-12">
+              <ContinueWatching entries={continueEntries} onResume={(item, c) => handleSelectMovie(item, { season: c.season, episode: c.episode })} fallback={FALLBACK_POSTER} />
+              {hasFlagged && trendingNow.length > 0 && <RecentUploads items={trendingNow} onSelect={handleSelectMovie} fallback={FALLBACK_POSTER} title="Trending now" />}
               <RecentUploads items={recentAll.slice(0, 14)} onSelect={handleSelectMovie} fallback={FALLBACK_POSTER} title="Recently uploaded" />
             </div>
           )}
@@ -1744,6 +1868,31 @@ export default function Home() {
                 </button>
               )}
             </div>
+
+            {!isSearchActive && (
+              <div className="space-y-3 mb-8">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-6 px-6 sm:mx-0 sm:px-0" style={{ scrollbarWidth: "none" }}>
+                  {[["all", "All"], ["movie", "Movies"], ["series-all", "TV Series"]].map(([v, l]) => (
+                    <button key={v} onClick={() => setSelectedType(v)} className={chip(selectedType === v)}>{l}</button>
+                  ))}
+                  <span className="w-px h-6 bg-white/15 mx-1 flex-shrink-0" />
+                  {languages.map((l) => (
+                    <button key={l} onClick={() => setSelectedLanguage(l)} className={chip(selectedLanguage === l)}>{l === "All" ? "Any language" : l}</button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-6 px-6 sm:mx-0 sm:px-0" style={{ scrollbarWidth: "none" }}>
+                  {genres.map((g) => (
+                    <button key={g} onClick={() => setSelectedGenre(g)} className={chip(selectedGenre === g)}>{g === "All" ? "Any genre" : g}</button>
+                  ))}
+                  <span className="flex-1" />
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort" className="flex-shrink-0 bg-neutral-900 border border-white/10 rounded-full px-4 py-2 text-xs font-semibold text-gray-200 focus:outline-none cursor-pointer">
+                    <option value="new">Newest first</option>
+                    <option value="rating">Top rated</option>
+                    <option value="az">A → Z</option>
+                  </select>
+                </div>
+              </div>
+            )}
 
             {showSkeleton ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-8">
@@ -1812,6 +1961,29 @@ export default function Home() {
       )}
 
       {/* --- GOOGLE SIGN-IN POPUP --- */}
+      <style>{GLOBAL_CSS}</style>
+
+      {toast && (
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-[140] bg-neutral-900 border border-white/10 text-sm font-semibold px-5 py-3 rounded-full shadow-2xl" style={{ animation: "fadeIn .3s ease" }}>
+          {toast}
+        </div>
+      )}
+      {showTop && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+          className="fixed z-[80] left-4 sm:left-6 w-11 h-11 rounded-full bg-neutral-900 hover:bg-red-600 border border-white/15 flex items-center justify-center shadow-2xl transition cursor-pointer"
+          style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+        >
+          ↑
+        </button>
+      )}
+      <Novie
+        items={movies}
+        onOpenTitle={handleSelectMovie}
+        fallback={FALLBACK_POSTER}
+        actions={{ request: openRequest, contact: openContact, dmca: openDmca, telegram: BOT_USERNAME ? connectTelegram : openContact, home: handleBackToHome }}
+      />
       <StartupPopup />
 
       <SignInModal
@@ -1834,6 +2006,12 @@ export default function Home() {
       <div className="mt-auto">
         <TmdbAttribution />
       <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
+        <nav className="max-w-7xl mx-auto px-6 pt-8 flex flex-wrap justify-center sm:justify-start gap-x-7 gap-y-2 text-sm text-gray-400">
+          <button onClick={handleBackToHome} className="hover:text-white transition cursor-pointer">Home</button>
+          <button onClick={openRequest} className="hover:text-white transition cursor-pointer">Request a title</button>
+          <button onClick={openContact} className="hover:text-white transition cursor-pointer">Contact us</button>
+          <button onClick={openDmca} className="hover:text-white transition cursor-pointer">DMCA</button>
+        </nav>
         <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs sm:text-sm text-gray-400 text-center sm:text-left">
             © 2026 <span className="text-red-500 font-bold">CineLabz</span>. All rights reserved

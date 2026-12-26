@@ -142,7 +142,7 @@ function Empty({ children }) {
 // ======================================================================
 // REQUESTS
 // ======================================================================
-function RequestsPanel({ items, users }) {
+function RequestsPanel({ items, users, onCreate }) {
   const [filter, setFilter] = useState("all");
   const [note, setNote] = useState("");
   const userOf = (uid) => users.find((u) => u.id === uid);
@@ -198,7 +198,8 @@ function RequestsPanel({ items, users }) {
           {list.map((r) => (
             <li key={r.id} className={`${cardCls} p-4 space-y-3`}>
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                {r.poster && <img src={`https://image.tmdb.org/t/p/w92${r.poster}`} alt="" className="w-12 h-[4.5rem] rounded-lg object-cover flex-shrink-0 ring-1 ring-white/10" />}
+                <div className="min-w-0 flex-1">
                   <p className="font-bold truncate">
                     {r.title} {r.year && <span className="text-gray-500 font-normal">({r.year})</span>}
                   </p>
@@ -210,7 +211,21 @@ function RequestsPanel({ items, users }) {
                   {r.status || "pending"}
                 </span>
               </div>
+              {r.overview && <p className="text-xs text-gray-400 line-clamp-2">{r.overview}</p>}
               {r.note && <p className="text-sm text-gray-300 bg-black/30 rounded-xl px-3 py-2 break-words">{r.note}</p>}
+              {r.tmdbId && (
+                <p className="flex items-center gap-2 flex-wrap text-[11px]">
+                  <a
+                    href={`https://www.themoviedb.org/${r.type === "series" ? "tv" : "movie"}/${r.tmdbId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-[#01b4e4] bg-[#01b4e4]/10 border border-[#01b4e4]/30 px-2 py-0.5 rounded-full hover:bg-[#01b4e4]/20"
+                  >
+                    TMDB #{r.tmdbId} ↗
+                  </a>
+                  {r.tmdbRating && <span className="text-yellow-400 font-bold">⭐ {r.tmdbRating}</span>}
+                </p>
+              )}
               <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
                 <span className="truncate">By {r.userName || "—"} • {r.userEmail || "—"}</span>
                 <TgChip u={userOf(r.uid)} />
@@ -223,6 +238,9 @@ function RequestsPanel({ items, users }) {
                     </option>
                   ))}
                 </select>
+                <button onClick={() => onCreate?.(r)} className={ghostBtn} title="Open the Add form with this title filled in">
+                  + Create title
+                </button>
                 <button onClick={() => remove(r.id)} className="bg-red-600/15 text-red-400 hover:bg-red-600 hover:text-white rounded-xl px-4 text-sm font-bold transition cursor-pointer">
                   Delete
                 </button>
@@ -395,16 +413,16 @@ function UsersPanel({ items }) {
 // ======================================================================
 // TITLES: add / edit movie or series
 // ======================================================================
-function TitleForm({ initial, onDone, defaultType }) {
+function TitleForm({ initial, onDone, defaultType, seed }) {
   const edit = !!initial;
   const [f, setF] = useState(() => ({
     type: initial?.type || defaultType || "movie",
-    title: initial?.title || "",
-    year: initial?.year ?? "",
-    tmdbId: initial?.tmdbId ?? "",
+    title: initial?.title || seed?.title || "",
+    year: initial?.year ?? seed?.year ?? "",
+    tmdbId: initial?.tmdbId ?? seed?.tmdbId ?? "",
     tmdbQuery: initial?.tmdbQuery || "",
     category: initial?.category || "",
-    language: initial?.language || "English",
+    language: initial?.language || seed?.language || "English",
     quality: initial?.quality || "HD 1080p",
     status: initial?.status || "ongoing",
     rating: initial?.rating || "",
@@ -874,9 +892,9 @@ function EpisodesManager({ title, onBack }) {
   );
 }
 
-function TitlesPanel({ items, kind }) {
+function TitlesPanel({ items, kind, seed, onSeedUsed }) {
   const isSeries = kind === "series";
-  const [view, setView] = useState({ mode: "list" }); // list | form | episodes
+  const [view, setView] = useState(seed ? { mode: "form" } : { mode: "list" }); // list | form | episodes (opens the form when it came from a request)
   const [q, setQ] = useState("");
   const current = view.id ? items.find((t) => t.id === view.id) : null;
   const mine = items.filter((t) => (t.type || "movie") === kind); // only this kind (newest first)
@@ -892,7 +910,9 @@ function TitlesPanel({ items, kind }) {
       <TitleForm
         initial={current}
         defaultType={kind}
+        seed={current ? null : seed}
         onDone={(next) => {
+          onSeedUsed?.();
           // after adding a new series, jump to its episodes (newest title is first)
           if (next === "episodes-next") setView({ mode: "list", jumpNewest: true });
           else setView({ mode: "list" });
@@ -1401,6 +1421,7 @@ export default function AdminPage() {
   const isAdmin = !!user && isAdminEmail(user.email);
 
   const [tab, setTab] = useState("dashboard");
+  const [seed, setSeed] = useState(null); // a request that is being turned into a title
   const [data, setData] = useState({ requests: [], comments: [], users: [], titles: [], messages: [] });
   const [dbError, setDbError] = useState("");
 
@@ -1576,11 +1597,20 @@ export default function AdminPage() {
             )}
 
             {tab === "dashboard" && <DashboardPanel requests={requests} comments={comments} users={users} titles={titles} messages={data.messages} go={setTab} />}
-            {tab === "requests" && <RequestsPanel items={requests} users={users} />}
+            {tab === "requests" && (
+              <RequestsPanel
+                items={requests}
+                users={users}
+                onCreate={(r) => {
+                  setSeed({ title: r.title, year: r.year ? Number(r.year) : "", tmdbId: r.tmdbId || "", language: r.language });
+                  setTab(r.type === "series" ? "series" : "movies");
+                }}
+              />
+            )}
             {tab === "comments" && <CommentsPanel items={comments} titleName={titleName} adminUser={user} />}
             {tab === "users" && <UsersPanel items={users} />}
-            {tab === "movies" && <TitlesPanel items={titles} kind="movie" />}
-            {tab === "series" && <TitlesPanel items={titles} kind="series" />}
+            {tab === "movies" && <TitlesPanel items={titles} kind="movie" seed={seed} onSeedUsed={() => setSeed(null)} />}
+            {tab === "series" && <TitlesPanel items={titles} kind="series" seed={seed} onSeedUsed={() => setSeed(null)} />}
             {tab === "notify" && <NotifyPanel />}
             {tab === "popup" && <PopupPanel />}
             {tab === "messages" && <MessagesPanel items={data.messages} />}
