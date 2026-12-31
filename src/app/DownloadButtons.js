@@ -1,5 +1,6 @@
 "use client";
 
+import { Ico } from "./Icons";
 import { useEffect, useState } from "react";
 import TelegramLogo from "./TelegramLogo";
 
@@ -78,9 +79,7 @@ export default function DownloadButtons({ downloads, title, subtitleUrl }) {
               onClick={() => setOpen(false)}
               aria-label="Close"
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm cursor-pointer"
-            >
-              ✕
-            </button>
+            ><Ico name="close" className="w-4 h-4" /></button>
             <h3 className="text-lg font-black pr-10">Download</h3>
             <p className="text-xs text-gray-400 mt-1 truncate">{title}</p>
 

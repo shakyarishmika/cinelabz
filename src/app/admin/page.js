@@ -1,6 +1,7 @@
 "use client";
 
 // src/app/admin/page.js  →  opens at  /admin
+import { CuteText, Ico, emojiIcon } from "../Icons";
 import { useEffect, useMemo, useState } from "react";
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebase";
@@ -223,7 +224,7 @@ function RequestsPanel({ items, users, onCreate }) {
                   >
                     TMDB #{r.tmdbId} ↗
                   </a>
-                  {r.tmdbRating && <span className="text-yellow-400 font-bold">⭐ {r.tmdbRating}</span>}
+                  {r.tmdbRating && <span className="text-yellow-400 font-bold"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {r.tmdbRating}</span>}
                 </p>
               )}
               <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
@@ -518,7 +519,7 @@ function TitleForm({ initial, onDone, defaultType, seed }) {
             onClick={() => setF((p) => ({ ...p, type: val }))}
             className={`py-2.5 rounded-lg text-sm font-bold transition ${f.type === val ? "bg-red-600 text-white" : "text-gray-400"} ${edit || defaultType ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:text-white"}`}
           >
-            {label}
+            <CuteText>{label}</CuteText>
           </button>
         ))}
       </div>
@@ -609,7 +610,7 @@ function TitleForm({ initial, onDone, defaultType, seed }) {
                   onChange={() => setF((p) => ({ ...p, noticeType: val }))}
                   className={`w-4 h-4 flex-shrink-0 ${val === "player" ? "accent-red-600" : "accent-sky-400"}`}
                 />
-                {label}
+                <CuteText>{label}</CuteText>
               </label>
             );
           })}
@@ -1252,7 +1253,7 @@ function DashboardPanel({ requests, comments, users, titles, messages, go }) {
         {stats.map(([label, n, icon, tab, grad]) => (
           <button key={label} onClick={() => go(tab)} className={`${cardCls} p-5 sm:p-6 text-left hover:border-red-600/50 transition cursor-pointer relative overflow-hidden group`}>
             <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${grad} to-transparent blur-xl opacity-70 group-hover:opacity-100 transition`} />
-            <p className="text-2xl relative">{icon}</p>
+            <p className="relative text-red-400">{emojiIcon(icon, "w-8 h-8")}</p>
             <p className="text-3xl sm:text-4xl font-black mt-2 relative">{n}</p>
             <p className="text-xs text-gray-400 mt-1 relative">{label}</p>
           </button>
@@ -1262,8 +1263,8 @@ function DashboardPanel({ requests, comments, users, titles, messages, go }) {
       <div className="flex flex-wrap gap-3">
         <button onClick={() => go("movies")} className={redBtn}>+ Add movie</button>
         <button onClick={() => go("series")} className={redBtn}>+ Add TV series</button>
-        <button onClick={() => go("notify")} className={ghostBtn}>🔔 Send notification</button>
-        <button onClick={() => go("popup")} className={ghostBtn}>📢 Startup popup</button>
+        <button onClick={() => go("notify")} className={ghostBtn}><CuteText>🔔 Send notification</CuteText></button>
+        <button onClick={() => go("popup")} className={ghostBtn}><CuteText>📢 Startup popup</CuteText></button>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
@@ -1470,7 +1471,7 @@ export default function AdminPage() {
     return (
       <Shell>
         <div className={`${cardCls} p-8 max-w-sm w-full text-center space-y-4`}>
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-red-600 flex items-center justify-center text-2xl">🛠️</div>
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-red-600 flex items-center justify-center text-2xl"><CuteText>🛠️</CuteText></div>
           <h1 className="text-2xl font-black">CineLabz Admin</h1>
           <p className="text-sm text-gray-400">Sign in with the admin Google account.</p>
           <button onClick={signIn} className={`${redBtn} w-full`}>Continue with Google</button>
@@ -1525,7 +1526,7 @@ export default function AdminPage() {
           : `w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${tab === id ? "bg-red-600 text-white shadow-lg shadow-red-600/30" : "text-gray-300 hover:bg-white/10"}`
       }
     >
-      {!compact && <span className="text-lg w-6 text-center">{icon}</span>}
+      {!compact && <span className="w-6 flex justify-center">{emojiIcon(icon, "w-5 h-5")}</span>}
       <span className={compact ? "" : "flex-1 text-left"}>{label}</span>
       {badge > 0 && <span className={`text-[11px] font-black rounded-full px-2 py-0.5 ${compact || tab === id ? "bg-white text-red-600" : "bg-red-600 text-white"}`}>{badge}</span>}
     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CuteText, Ico } from "./Icons";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { movies as staticMovies, trendingMovieIds, trendingSeriesIds, heroCount } from "./moviesData";
 import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
@@ -21,6 +22,8 @@ import RecentUploads from "./RecentUploads";
 import AdultBadge from "./AdultBadge";
 import ServerBar from "./ServerBar";
 import Novie from "./Novie";
+import SearchOverlay from "./SearchOverlay";
+import { NOVIE_CSS } from "./NovieLogo";
 import ContinueWatching from "./ContinueWatching";
 import { SERVER_SLOTS } from "./servers";
 import AdvancedPlayer from "./AdvancedPlayer";
@@ -89,7 +92,7 @@ const chip = (on) =>
   }`;
 
 // global look: smooth scroll, dark scrollbars, red selection / focus, animations
-const GLOBAL_CSS = `
+const GLOBAL_CSS = `@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Yaldevi:wght@400;500;600;700&display=swap");
 html{scroll-behavior:smooth}
 ::selection{background:#dc2626;color:#fff}
 *{scrollbar-width:thin;scrollbar-color:#3f3f46 transparent}
@@ -99,6 +102,10 @@ html{scroll-behavior:smooth}
 :focus-visible{outline:2px solid #ef4444;outline-offset:2px;border-radius:6px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes kenburns{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+@keyframes sr-fade{from{opacity:0}to{opacity:1}}
+@keyframes sr-in{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes sr-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+${NOVIE_CSS}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 `;
 
@@ -180,6 +187,7 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const toastTimer = useRef(null);
   const [showTop, setShowTop] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [continueList, setContinueList] = useState([]);
   const [selectedActor, setSelectedActor] = useState(null);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -640,6 +648,20 @@ export default function Home() {
     toastTimer.current = setTimeout(() => setToast(""), 2600);
   };
 
+  // "/" or Ctrl/Cmd + K opens the search
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      const typing = t?.tagName === "INPUT" || t?.tagName === "TEXTAREA" || t?.tagName === "SELECT" || t?.isContentEditable;
+      if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const handleSelectMovie = (item, opts) => {
     setShowRequest(false);
     setShowContact(false);
@@ -817,9 +839,9 @@ export default function Home() {
   const renderBrand = () =>
     logoFailed ? (
       <span className="text-xl sm:text-2xl font-black text-red-600 tracking-wider flex items-center gap-2">
-        <span className="bg-red-600 text-white p-1.5 rounded-xl text-xs sm:text-sm shadow-md shadow-red-600/50 group-hover:rotate-12 transition-transform duration-300">
+        <span className="bg-red-600 text-white p-1.5 rounded-xl text-xs sm:text-sm shadow-md shadow-red-600/50 group-hover:rotate-12 transition-transform duration-300"><CuteText>
           🎬
-        </span>
+        </CuteText></span>
         CineLabz
       </span>
     ) : (
@@ -853,12 +875,10 @@ export default function Home() {
         )}
         <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
           <span className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl shadow-red-600/50 scale-75 group-hover:scale-100 transition-transform duration-300">
-            <svg viewBox="0 0 24 24" className="w-7 h-7 ml-0.5 text-white" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7z" />
-            </svg>
+            <Ico name="play" className="w-7 h-7 ml-0.5 text-white" />
           </span>
         </span>
-        {item.rating && <span className="absolute bottom-2 left-2 bg-black/70 text-yellow-400 text-[11px] font-bold px-2 py-0.5 rounded-full">⭐ {item.rating}</span>}
+        {item.rating && <span className="absolute bottom-2 left-2 bg-black/70 text-yellow-400 text-[11px] font-bold px-2 py-0.5 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {item.rating}</span>}
         {item.type === "series" && <span className="absolute bottom-2 right-2 bg-red-600/90 text-white text-[10px] font-black px-2 py-0.5 rounded-full">SERIES</span>}
       </div>
       <div className="p-3 sm:p-4">
@@ -899,7 +919,7 @@ export default function Home() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
               <span className="absolute top-2 right-2 bg-black/70 text-yellow-400 text-xs px-2 py-0.5 rounded font-bold">
-                ⭐ {item.rating}
+                <Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {item.rating}
               </span>
               {item.adult && (
                 <span className="absolute top-2 left-2">
@@ -946,7 +966,7 @@ export default function Home() {
       >
         {isSearching ? (
           <div className="flex items-center w-full gap-4 px-2">
-            <span className="text-red-600 text-lg">🔍</span>
+            <span className="text-red-600 text-lg"><CuteText>🔍</CuteText></span>
             <input
               type="text"
               autoFocus
@@ -971,9 +991,7 @@ export default function Home() {
                 setSearchQuery("");
               }}
               className="bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white w-8 h-8 rounded-full flex items-center justify-center text-sm transition"
-            >
-              ✕
-            </button>
+            ><Ico name="close" className="w-4 h-4" /></button>
           </div>
         ) : (
           <>
@@ -989,11 +1007,7 @@ export default function Home() {
                 aria-label="Open menu"
                 className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center cursor-pointer transition"
               >
-                <svg className="w-5 h-5 stroke-white fill-none" strokeWidth="2.5" strokeLinecap="round" viewBox="0 0 24 24">
-                  <line x1="4" y1="7" x2="20" y2="7" />
-                  <line x1="4" y1="12" x2="20" y2="12" />
-                  <line x1="4" y1="17" x2="14" y2="17" />
-                </svg>
+                <Ico name="menu" className="w-6 h-6 text-white" />
               </button>
               <div onClick={handleBackToHome} className="cursor-pointer group flex items-center">
                 {renderBrand()}
@@ -1032,7 +1046,7 @@ export default function Home() {
                       {selectedType.replace("-", " ")}
                     </span>
                   )}
-                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "series" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}>▾</span>
+                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "series" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}><Ico name="chevron-down" className="w-3.5 h-3.5" /></span>
                 </button>
 
                 <div className={`absolute top-full left-0 ${openMenu === "series" ? "flex" : "hidden"} [@media(hover:hover)]:group-hover:flex flex-col bg-neutral-900/95 border border-white/10 backdrop-blur-xl rounded-2xl p-2 min-w-[160px] shadow-2xl z-50`}>
@@ -1049,7 +1063,7 @@ export default function Home() {
                       }}
                       className={`text-left px-3.5 py-2 text-xs rounded-xl transition-all cursor-pointer ${selectedType === val ? "bg-red-600 text-white font-bold" : "text-gray-300 hover:bg-white/10"}`}
                     >
-                      {label}
+                      <CuteText>{label}</CuteText>
                     </button>
                   ))}
                 </div>
@@ -1070,7 +1084,7 @@ export default function Home() {
                   {selectedLanguage !== "All" && (
                     <span className="text-xs bg-red-600 text-white px-1.5 py-0.5 rounded-full">{selectedLanguage}</span>
                   )}
-                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "language" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}>▾</span>
+                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "language" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}><Ico name="chevron-down" className="w-3.5 h-3.5" /></span>
                 </button>
                 <div className={`absolute top-full left-0 ${openMenu === "language" ? "flex" : "hidden"} [@media(hover:hover)]:group-hover:flex flex-col bg-neutral-900/95 border border-white/10 backdrop-blur-xl rounded-2xl p-2 min-w-[140px] shadow-2xl z-50`}>
                   {languages.map((lang) => (
@@ -1104,7 +1118,7 @@ export default function Home() {
                   {selectedGenre !== "All" && (
                     <span className="text-xs bg-red-600 text-white px-1.5 py-0.5 rounded-full">{selectedGenre}</span>
                   )}
-                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "genre" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}>▾</span>
+                  <span className={`text-xs text-red-500 transition-transform duration-200 ${openMenu === "genre" ? "rotate-180" : ""} [@media(hover:hover)]:group-hover:rotate-180`}><Ico name="chevron-down" className="w-3.5 h-3.5" /></span>
                 </button>
                 <div className={`absolute top-full left-0 ${openMenu === "genre" ? "flex" : "hidden"} [@media(hover:hover)]:group-hover:flex flex-col bg-neutral-900/95 border border-white/10 backdrop-blur-xl rounded-2xl p-2 min-w-[140px] shadow-2xl z-50`}>
                   {genres.map((genre) => (
@@ -1134,14 +1148,14 @@ export default function Home() {
             <div className="flex items-center gap-3 sm:gap-4">
               <NotificationBell user={user} />
               <button
-                onClick={() => setIsSearching(true)}
-                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white transition-all shadow-md"
-                title="Search"
+                onClick={() => setSearchOpen(true)}
+                className="h-10 min-w-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center gap-2 px-2.5 lg:px-4 text-white transition-all shadow-md active:scale-95"
+                title="Search ( / )"
+                aria-label="Search"
               >
-                <svg className="w-5 h-5 stroke-white fill-none stroke-[2.5]" viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="16.5" y1="16.5" x2="22" y2="22" strokeLinecap="round" />
-                </svg>
+                <Ico name="search" className="w-5 h-5" />
+                <span className="hidden lg:inline text-sm text-gray-300">Search</span>
+                <kbd className="hidden lg:inline text-[10px] border border-white/20 rounded px-1.5 py-0.5 text-gray-400">/</kbd>
               </button>
               {authLoading ? (
                 <div className="w-10 h-10 rounded-full bg-white/10 animate-pulse" />
@@ -1205,22 +1219,22 @@ export default function Home() {
                       <button
                         onClick={openRequest}
                         className="w-full text-left mt-3 px-3 py-2.5 rounded-xl text-sm text-gray-300 hover:bg-white/10 transition cursor-pointer"
-                      >
+                      ><CuteText>
                         🎯 My requests
-                      </button>
+                      </CuteText></button>
                       <button
                         onClick={openContact}
                         className="w-full text-left mt-1 px-3 py-2.5 rounded-xl text-sm text-gray-300 hover:bg-white/10 transition cursor-pointer"
-                      >
+                      ><CuteText>
                         💬 Contact us
-                      </button>
+                      </CuteText></button>
                       {isAdminEmail(user.email) && (
                         <a
                           href="/admin"
                           className="block w-full text-left mt-1 px-3 py-2.5 rounded-xl text-sm text-red-400 font-semibold hover:bg-white/10 transition cursor-pointer"
-                        >
+                        ><CuteText>
                           🛠️ Admin panel
-                        </a>
+                        </CuteText></a>
                       )}
                       <button
                         onClick={async () => {
@@ -1269,9 +1283,7 @@ export default function Home() {
             onClick={() => setDrawerOpen(false)}
             aria-label="Close menu"
             className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm cursor-pointer"
-          >
-            ✕
-          </button>
+          ><Ico name="close" className="w-4 h-4" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
@@ -1292,22 +1304,22 @@ export default function Home() {
                     : "text-gray-300 hover:bg-white/10"
                 }`}
               >
-                {label}
+                <CuteText>{label}</CuteText>
               </button>
             ))}
 
             <button
               onClick={openRequest}
               className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-red-500 transition cursor-pointer ${showRequest ? "bg-red-600/15" : "hover:bg-white/10"}`}
-            >
+            ><CuteText>
               🎯 Request
-            </button>
+            </CuteText></button>
             <button
               onClick={openContact}
               className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer ${showContact ? "bg-white/10 text-white" : "text-gray-300 hover:bg-white/10"}`}
-            >
+            ><CuteText>
               💬 Contact us
-            </button>
+            </CuteText></button>
 
             <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-widest text-gray-500 font-bold">TV Series</p>
             {[
@@ -1327,7 +1339,7 @@ export default function Home() {
                     : "text-gray-300 hover:bg-white/10"
                 }`}
               >
-                {label}
+                <CuteText>{label}</CuteText>
               </button>
             ))}
           </div>
@@ -1418,9 +1430,7 @@ export default function Home() {
           <button
             onClick={handleBackToHome}
             className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition"
-          >
-            ← Back to Home
-          </button>
+          ><Ico name="chevron-left" className="w-4 h-4" /> Back to Home</button>
 
           <div className="bg-neutral-900/80 border border-white/10 p-6 sm:p-10 rounded-3xl backdrop-blur-xl flex flex-col sm:flex-row items-center gap-6 sm:gap-8 shadow-2xl">
             <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border-4 border-red-600 shadow-xl flex-shrink-0">
@@ -1443,8 +1453,8 @@ export default function Home() {
           </div>
 
           <div className="space-y-6">
-            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-              🎬 Movies & TV Series starring <span className="text-red-500">{selectedActor}</span>
+            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2"><CuteText>
+              🎬 Movies & TV Series starring </CuteText><span className="text-red-500">{selectedActor}</span>
             </h2>
             {actorMovies.length === 0 ? (
               <div className="text-center py-16 text-gray-400 bg-neutral-900/40 rounded-2xl border border-white/5">
@@ -1466,9 +1476,7 @@ export default function Home() {
             <button
               onClick={handleBackToHome}
               className="bg-white/10 hover:bg-white/20 border border-white/10 px-4 sm:px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition"
-            >
-              ← Back to Home
-            </button>
+            ><Ico name="chevron-left" className="w-4 h-4" /> Back to Home</button>
             <button
               onClick={async () => {
                 try {
@@ -1493,7 +1501,7 @@ export default function Home() {
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-400 mt-1">
                   {selectedMovie.genres?.length ? selectedMovie.genres.join(" / ") : selectedMovie.category} •{" "}
-                  {selectedMovie.language} • ⭐ {selectedMovie.rating}
+                  {selectedMovie.language} • <Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {selectedMovie.rating}
                 </p>
                 {activeEpisode && (
                   <p className="text-xs sm:text-sm text-gray-200 font-semibold mt-1">
@@ -1635,7 +1643,7 @@ export default function Home() {
 
                   <div className="flex flex-wrap gap-2 text-xs font-bold">
                     {selectedMovie.rating && (
-                      <span className="inline-flex items-center gap-1 bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 px-3 py-1.5 rounded-full">⭐ {selectedMovie.rating}</span>
+                      <span className="inline-flex items-center gap-1 bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 px-3 py-1.5 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {selectedMovie.rating}</span>
                     )}
                     {selectedMovie.adult && (
                       <span className="inline-flex items-center gap-2 bg-red-600/10 border border-red-600/30 text-red-200 pl-1.5 pr-3 py-1 rounded-full">
@@ -1643,7 +1651,7 @@ export default function Home() {
                       </span>
                     )}
                     {selectedMovie.year && <span className="bg-white/10 border border-white/10 px-3 py-1.5 rounded-full">{selectedMovie.year}</span>}
-                    {selectedMovie.language && <span className="bg-white/10 border border-white/10 px-3 py-1.5 rounded-full">🌐 {selectedMovie.language}</span>}
+                    {selectedMovie.language && <span className="bg-white/10 border border-white/10 px-3 py-1.5 rounded-full"><Ico name="globe" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {selectedMovie.language}</span>}
                     {selectedMovie.quality && <span className="bg-red-600/20 border border-red-600/40 text-red-300 px-3 py-1.5 rounded-full">{selectedMovie.quality}</span>}
                     {selectedMovie.type === "series" && selectedMovie.status && (
                       <span className="bg-sky-400/15 border border-sky-400/30 text-sky-300 px-3 py-1.5 rounded-full capitalize">{selectedMovie.status}</span>
@@ -1773,9 +1781,9 @@ export default function Home() {
               <div key={heroItem.id} className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pb-24 sm:pb-28 space-y-5 animate-[fadeIn_0.8s_ease]">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="bg-red-600 text-white text-[11px] px-3 py-1 rounded-full font-black uppercase tracking-wider shadow-lg shadow-red-600/40">{activeHero.label}</span>
-                  {heroItem.rating && <span className="text-yellow-300 font-bold text-sm bg-black/50 px-2.5 py-1 rounded-full">⭐ {heroItem.rating}</span>}
+                  {heroItem.rating && <span className="text-yellow-300 font-bold text-sm bg-black/50 px-2.5 py-1 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {heroItem.rating}</span>}
                   {heroItem.year && <span className="text-gray-200 text-sm font-semibold bg-black/50 px-2.5 py-1 rounded-full">{heroItem.year}</span>}
-                  {heroItem.language && <span className="text-gray-200 text-sm font-semibold bg-black/50 px-2.5 py-1 rounded-full">🌐 {heroItem.language}</span>}
+                  {heroItem.language && <span className="text-gray-200 text-sm font-semibold bg-black/50 px-2.5 py-1 rounded-full"><Ico name="globe" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {heroItem.language}</span>}
                   {heroItem.adult && <AdultBadge size="md" />}
                 </div>
                 <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.05] max-w-3xl drop-shadow-2xl">{heroItem.title}</h1>
@@ -1791,9 +1799,7 @@ export default function Home() {
                   <button
                     onClick={() => handleSelectMovie(heroItem)}
                     className="bg-gradient-to-r from-red-600 to-red-500 hover:from-red-700 hover:to-red-600 text-white px-8 py-3.5 rounded-2xl font-bold flex items-center gap-3 shadow-2xl shadow-red-600/40 hover:-translate-y-0.5 transition cursor-pointer"
-                  >
-                    ▶ Watch Now
-                  </button>
+                  ><Ico name="play" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em] mr-1" />Watch Now</button>
                   <button
                     onClick={() => document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" })}
                     className="bg-white/10 hover:bg-white/20 border border-white/25 text-white px-6 py-3.5 rounded-2xl font-semibold transition cursor-pointer"
@@ -1804,7 +1810,7 @@ export default function Home() {
 
                 {heroSlides.length > 1 && (
                   <div className="flex items-center gap-2 pt-3">
-                    <button onClick={() => setHeroIndex((i) => (i - 1 + heroSlides.length) % heroSlides.length)} aria-label="Previous" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer">‹</button>
+                    <button onClick={() => setHeroIndex((i) => (i - 1 + heroSlides.length) % heroSlides.length)} aria-label="Previous" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer"><Ico name="chevron-left" className="w-4 h-4" /></button>
                     {heroSlides.map((s, i) => (
                       <button
                         key={s.item.id}
@@ -1813,7 +1819,7 @@ export default function Home() {
                         className={`h-1.5 rounded-full transition-all duration-500 ${i === heroIndex ? "w-8 bg-red-600" : "w-3 bg-white/30 hover:bg-white/60"}`}
                       />
                     ))}
-                    <button onClick={() => setHeroIndex((i) => (i + 1) % heroSlides.length)} aria-label="Next" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer">›</button>
+                    <button onClick={() => setHeroIndex((i) => (i + 1) % heroSlides.length)} aria-label="Next" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center transition cursor-pointer"><Ico name="chevron-right" className="w-4 h-4" /></button>
                   </div>
                 )}
               </div>
@@ -1846,6 +1852,9 @@ export default function Home() {
                     <span className="text-sm font-semibold text-gray-400 ml-3">
                       {filteredMovies.length} found
                     </span>
+                    <button onClick={() => setSearchQuery("")} className="ml-3 align-middle text-xs normal-case bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full font-semibold text-gray-300 cursor-pointer transition">
+                      Clear ✕
+                    </button>
                   </>
                 ) : selectedType === "all" ? (
                   "All Movies & TV Series"
@@ -1908,7 +1917,7 @@ export default function Home() {
               </div>
             ) : filteredMovies.length === 0 ? (
               <div className="text-center py-20 text-gray-400">
-                <p className="text-lg">No movies or series found! 🔍</p>
+                <p className="text-lg"><CuteText>No movies or series found! 🔍</CuteText></p>
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-8">
@@ -1975,9 +1984,28 @@ export default function Home() {
           className="fixed z-[80] left-4 sm:left-6 w-11 h-11 rounded-full bg-neutral-900 hover:bg-red-600 border border-white/15 flex items-center justify-center shadow-2xl transition cursor-pointer"
           style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
         >
-          ↑
+          <Ico name="arrow-up" className="w-5 h-5" />
         </button>
       )}
+      <SearchOverlay
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        items={movies}
+        fallback={FALLBACK_POSTER}
+        onOpenTitle={handleSelectMovie}
+        onOpenActor={handleSelectActor}
+        onRequest={openRequest}
+        onSeeAll={(q) => {
+          setShowRequest(false);
+          setShowContact(false);
+          setShowDmca(false);
+          setSelectedId(null);
+          setSelectedActor(null);
+          window.history.pushState({}, "", "/");
+          setSearchQuery(q);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
       <Novie
         items={movies}
         onOpenTitle={handleSelectMovie}

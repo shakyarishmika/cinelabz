@@ -13,6 +13,7 @@
 //  - if the connection drops it reloads the video at the same spot instead of stopping
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ico } from "./Icons";
 
 // ---------------------------------------------------------------- subtitles
 const pad = (n, l = 2) => String(n).padStart(l, "0");
@@ -116,42 +117,30 @@ const fmt = (s) => {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 };
 
-// ---------------------------------------------------------------- icons
-const Icon = ({ children, className = "w-6 h-6" }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-    {children}
-  </svg>
-);
-const IPlay = (p) => <Icon {...p}><path d="M8 5v14l11-7z" /></Icon>;
-const IPause = (p) => <Icon {...p}><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></Icon>;
-const IVol = (p) => <Icon {...p}><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" /></Icon>;
-const IMute = (p) => <Icon {...p}><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" /></Icon>;
-const ICC = (p) => <Icon {...p}><path d="M19 4H5c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z" /></Icon>;
-const IGear = (p) => <Icon {...p}><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" /></Icon>;
-const IPip = (p) => <Icon {...p}><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z" /></Icon>;
-const IFs = (p) => <Icon {...p}><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" /></Icon>;
-const IFsExit = (p) => <Icon {...p}><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" /></Icon>;
-const IClose = (p) => <Icon {...p}><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></Icon>;
-const ISkip = ({ dir, className = "w-7 h-7" }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-    {dir === "back" ? (
-      <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
-    ) : (
-      <g transform="translate(24 0) scale(-1 1)">
-        <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
-      </g>
-    )}
-    <text x="12" y="16.3" textAnchor="middle" fontSize="7" fontWeight="800" fill="currentColor" style={{ fontFamily: "system-ui, sans-serif" }}>
-      10
-    </text>
-  </svg>
-);
+// ---------------------------------------------------------------- icons (the cute set from Icons.js)
+const mk = (name) =>
+  function CuteIcon({ className = "w-6 h-6" }) {
+    return <Ico name={name} className={className} />;
+  };
+const IPlay = mk("play");
+const IPause = mk("pause");
+const IVol = mk("volume");
+const IMute = mk("mute");
+const ICC = mk("cc");
+const IGear = mk("sliders");
+const IPip = mk("pip");
+const IFs = mk("fullscreen");
+const IFsExit = mk("fullscreen-exit");
+const IClose = mk("close");
+const ISkip = ({ dir, className = "w-7 h-7" }) => <Ico name={dir === "back" ? "skip-back-10" : "skip-fwd-10"} className={className} />;
 const Spinner = ({ className = "w-8 h-8" }) => (
   <svg viewBox="0 0 24 24" className={`${className} animate-spin`} fill="none" aria-hidden="true">
     <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity=".25" strokeWidth="3" />
-    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" />
   </svg>
 );
+
+const CUTE_FONT = "'Fredoka','Yaldevi','Noto Sans Sinhala','Nirmala UI',system-ui,sans-serif"; // round, friendly subtitle font
 
 // ---------------------------------------------------------------- small UI pieces
 const Step = ({ onClick, disabled, children, wide }) => (
@@ -253,6 +242,7 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
   const [subFailed, setSubFailed] = useState(false);
   const [offset, setOffset] = useState(0); // seconds, + = subtitles appear later
   const [size, setSize] = useState(100); // %
+  const [subFont, setSubFont] = useState("cute"); // cute (round font) | classic
   const [boxBg, setBoxBg] = useState(false); // dark box behind the text (off by default)
   const [lift, setLift] = useState(0); // move subtitles up/down
   const [endCard, setEndCard] = useState(false); // "Up next" card after an episode ends
@@ -305,6 +295,7 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
       if (typeof p.size === "number") setSize(p.size);
       if (typeof p.boxBg === "boolean") setBoxBg(p.boxBg);
       if (typeof p.lift === "number") setLift(p.lift);
+      if (typeof p.subFont === "string") setSubFont(p.subFont);
       if (typeof p.ambient === "boolean") setAmbient(p.ambient);
       else if (window.matchMedia("(hover: none)").matches) setAmbient(false); // phones: off by default (saves battery)
     } catch {
@@ -313,11 +304,11 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem("cl-sub-prefs", JSON.stringify({ size, boxBg, lift, ambient }));
+      localStorage.setItem("cl-sub-prefs", JSON.stringify({ size, boxBg, lift, ambient, subFont }));
     } catch {
       /* ignore */
     }
-  }, [size, boxBg, lift, ambient]);
+  }, [size, boxBg, lift, ambient, subFont]);
 
   // ---------- device checks + size of the player (for subtitle font size)
   useEffect(() => {
@@ -774,6 +765,7 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
   const playedPct = duration ? (shownTime / duration) * 100 : 0;
   const bufferedPct = duration ? (buffered / duration) * 100 : 0;
   const fontSize = Math.round(Math.min(44, Math.max(14, cw * 0.026 + 6)) * (size / 100));
+  const fontCss = subFont === "cute" ? { fontFamily: CUTE_FONT, fontWeight: 600, letterSpacing: ".01em" } : {};
   const subBottom = (uiVisible ? (cw < 520 ? 66 : 88) : 16) + lift * 10;
   const hit = uiVisible ? "pointer-events-auto" : "pointer-events-none";
 
@@ -905,8 +897,8 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
                 <span
                   style={
                     boxBg
-                      ? { background: "rgba(0,0,0,.72)", padding: ".08em .45em", borderRadius: ".3em", fontWeight: 600, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }
-                      : { fontWeight: 700, textShadow: "0 0 3px #000, 0 0 6px #000, 1px 1px 3px #000, -1px -1px 3px #000, 0 2px 6px #000" }
+                      ? { background: "rgba(0,0,0,.72)", padding: ".1em .55em", borderRadius: ".7em", fontWeight: 600, ...fontCss, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }
+                      : { fontWeight: 700, ...fontCss, textShadow: "0 0 3px #000, 0 0 6px #000, 1px 1px 3px #000, -1px -1px 3px #000, 0 2px 6px #000" }
                   }
                   dangerouslySetInnerHTML={{ __html: cueHtml(current.cues[i].text) }}
                 />
@@ -1086,6 +1078,13 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
               <Row label="Dark box behind text">
                 <Switch on={boxBg} onChange={setBoxBg} label="Dark box behind text" />
               </Row>
+              <Row label="Font">
+                {[["cute", "Cute round"], ["classic", "Classic"]].map(([k, l]) => (
+                  <button key={k} onClick={() => setSubFont(k)} className={`px-3 h-8 rounded-lg text-xs font-bold transition cursor-pointer ${subFont === k ? "bg-red-600" : "bg-white/10 hover:bg-white/20"}`} style={k === "cute" ? { fontFamily: CUTE_FONT } : undefined}>
+                    {l}
+                  </button>
+                ))}
+              </Row>
 
               <div className="pt-2">
                 <div className="flex items-center justify-between">
@@ -1184,7 +1183,7 @@ export default function AdvancedPlayer({ src, poster, subtitles = [], storageKey
           onPointerUp={(e) => e.stopPropagation()}
         >
           <div className="flex items-start gap-3">
-            <span className="text-2xl leading-none">📲</span>
+            <span className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-600/40 flex items-center justify-center text-red-400 flex-shrink-0"><Ico name="phone" className="w-5 h-5" /></span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-black">Get a true full screen</p>
               <p className="text-xs text-gray-300 mt-1 leading-relaxed">

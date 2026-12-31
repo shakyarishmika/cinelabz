@@ -3,6 +3,7 @@
 // src/app/ContactPage.js  : "Contact us" page (opens at /?page=contact)
 //  1) message the admin bot on Telegram (just a link, the bot is already programmed)
 //  2) send a message from the site and read the admin's replies here
+import { CuteText, Ico } from "./Icons";
 import { useEffect, useRef, useState } from "react";
 import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
 import { db } from "./firebase";
@@ -79,9 +80,7 @@ export default function ContactPage({ user, authLoading, onSignIn, onBack }) {
 
   return (
     <div className="pt-28 sm:pt-36 max-w-3xl w-full min-w-0 mx-auto px-4 sm:px-6 pb-16 space-y-6">
-      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition">
-        ← Back to Home
-      </button>
+      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition"><Ico name="chevron-left" className="w-4 h-4" /> Back to Home</button>
 
       <div>
         <p className="text-red-500 font-bold text-xs uppercase tracking-widest mb-1">We're listening</p>
@@ -128,7 +127,7 @@ export default function ContactPage({ user, authLoading, onSignIn, onBack }) {
           <>
             <div ref={listRef} className="max-h-[26rem] overflow-y-auto space-y-3 pr-1">
               {msgs.length === 0 ? (
-                <p className="text-sm text-gray-500 text-center py-8">No messages yet. Say hi 👋</p>
+                <p className="text-sm text-gray-500 text-center py-8"><CuteText>No messages yet. Say hi 👋</CuteText></p>
               ) : (
                 msgs.map((m) =>
                   m.from === "admin" ? (

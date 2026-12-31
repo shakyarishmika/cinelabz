@@ -1,5 +1,7 @@
 "use client";
 
+import { Ico } from "./Icons";
+
 // src/app/DmcaPage.js  : DMCA / copyright policy (opens at /?page=dmca, linked from the footer)
 //
 // >>> BEFORE YOU PUBLISH: change CONTACT_EMAIL to a mailbox you really read. <<<
@@ -27,9 +29,7 @@ const List = ({ items }) => (
 export default function DmcaPage({ onBack }) {
   return (
     <div className="pt-28 sm:pt-36 max-w-3xl w-full min-w-0 mx-auto px-4 sm:px-6 pb-16 space-y-8">
-      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition">
-        ← Back to Home
-      </button>
+      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition"><Ico name="chevron-left" className="w-4 h-4" /> Back to Home</button>
 
       <div>
         <p className="text-red-500 font-bold text-xs uppercase tracking-widest mb-1">Copyright</p>

@@ -1,6 +1,7 @@
 "use client";
 
 // src/app/RecentUploads.js : "Recently uploaded" row. Swipe sideways on a phone, arrows on a computer.
+import { Ico } from "./Icons";
 import { useRef } from "react";
 import AdultBadge from "./AdultBadge";
 
@@ -23,12 +24,8 @@ export default function RecentUploads({ items, onSelect, fallback, title = "Rece
           </div>
         </div>
         <div className="hidden sm:flex gap-2">
-          <button onClick={() => scroll(-1)} aria-label="Previous" className="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 border border-white/10 flex items-center justify-center transition cursor-pointer">
-            ‹
-          </button>
-          <button onClick={() => scroll(1)} aria-label="Next" className="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 border border-white/10 flex items-center justify-center transition cursor-pointer">
-            ›
-          </button>
+          <button onClick={() => scroll(-1)} aria-label="Previous" className="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 border border-white/10 flex items-center justify-center transition cursor-pointer"><Ico name="chevron-left" className="w-5 h-5" /></button>
+          <button onClick={() => scroll(1)} aria-label="Next" className="w-10 h-10 rounded-full bg-white/10 hover:bg-red-600 border border-white/10 flex items-center justify-center transition cursor-pointer"><Ico name="chevron-right" className="w-5 h-5" /></button>
         </div>
       </div>
 
@@ -53,7 +50,7 @@ export default function RecentUploads({ items, onSelect, fallback, title = "Rece
                 />
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
                 {isNew && <span className="absolute top-2 left-2 bg-red-600 text-[10px] font-black px-2 py-0.5 rounded-full shadow">NEW</span>}
-                {item.rating && <span className="absolute top-2 right-2 bg-black/70 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full">⭐ {item.rating}</span>}
+                {item.rating && <span className="absolute top-2 right-2 bg-black/70 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {item.rating}</span>}
                 {item.adult && (
                   <span className="absolute bottom-2 right-2">
                     <AdultBadge size="xs" />

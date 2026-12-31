@@ -2,6 +2,7 @@
 
 // src/app/RequestPage.js : Request a movie / TV series. Search comes from TMDB (poster, year, rating),
 // shows if the title is already on CineLabz, blocks duplicate requests and tracks each request's status.
+import { CuteText, Ico } from "./Icons";
 import { useEffect, useRef, useState } from "react";
 import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
 import { db } from "./firebase";
@@ -206,9 +207,7 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
 
   return (
     <div className="pt-28 sm:pt-36 max-w-5xl w-full min-w-0 mx-auto px-4 sm:px-6 pb-16 space-y-8">
-      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition">
-        ← Back to Home
-      </button>
+      <button onClick={onBack} className="bg-white/10 hover:bg-white/20 border border-white/10 px-5 py-2.5 rounded-xl text-sm flex items-center gap-2 cursor-pointer transition"><Ico name="chevron-left" className="w-4 h-4" /> Back to Home</button>
 
       <div>
         <p className="text-red-500 font-bold text-xs uppercase tracking-widest mb-1">Can't find it?</p>
@@ -220,7 +219,7 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
         <div className="h-48 rounded-3xl bg-neutral-900/60 border border-white/10 animate-pulse" />
       ) : !user ? (
         <div className="bg-neutral-900/70 border border-white/10 rounded-3xl p-8 sm:p-10 text-center space-y-4 backdrop-blur-md">
-          <div className="mx-auto w-14 h-14 rounded-full bg-red-600/15 border border-red-600/30 flex items-center justify-center text-2xl">🔒</div>
+          <div className="mx-auto w-14 h-14 rounded-full bg-red-600/15 border border-red-600/30 flex items-center justify-center text-2xl"><CuteText>🔒</CuteText></div>
           <h2 className="text-xl font-bold">Sign in required</h2>
           <p className="text-gray-400 text-sm">You need to sign in with Google before you can send a request.</p>
           <button onClick={onSignIn} className="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-xl font-bold text-sm shadow-lg shadow-red-600/30 cursor-pointer transition">
@@ -259,12 +258,12 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
                     }}
                     className={`py-2.5 rounded-lg text-sm font-bold transition cursor-pointer ${type === v ? "bg-red-600 text-white shadow" : "text-gray-400 hover:text-white"}`}
                   >
-                    {l}
+                    <CuteText>{l}</CuteText>
                   </button>
                 ))}
               </div>
               <div className="relative flex-1">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"><CuteText>🔍</CuteText></span>
                 <input
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
@@ -299,10 +298,10 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
                         {r.poster ? (
                           <img src={poster(r.poster)} alt={r.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-3xl text-gray-600">🎬</div>
+                          <div className="w-full h-full flex items-center justify-center text-3xl text-gray-600"><CuteText>🎬</CuteText></div>
                         )}
                         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
-                        {r.rating && <span className="absolute top-2 right-2 bg-black/70 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full">⭐ {r.rating}</span>}
+                        {r.rating && <span className="absolute top-2 right-2 bg-black/70 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {r.rating}</span>}
                         {here && <span className="absolute top-2 left-2 bg-green-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">ON CINELABZ</span>}
                         {!here && done && <span className="absolute top-2 left-2 bg-yellow-500 text-black text-[10px] font-black px-2 py-0.5 rounded-full">REQUESTED</span>}
                       </div>
@@ -337,9 +336,9 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
                         {selected.title} {selected.year && <span className="text-gray-400 font-semibold">({selected.year})</span>}
                       </h3>
                       <div className="flex flex-wrap gap-2 text-xs font-bold">
-                        {selected.rating && <span className="bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 px-2.5 py-1 rounded-full">⭐ {selected.rating}</span>}
+                        {selected.rating && <span className="bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 px-2.5 py-1 rounded-full"><Ico name="star" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {selected.rating}</span>}
                         <span className="bg-white/10 border border-white/10 px-2.5 py-1 rounded-full">{type === "series" ? "TV Series" : "Movie"}</span>
-                        {LANG_NAME[selected.lang] && <span className="bg-white/10 border border-white/10 px-2.5 py-1 rounded-full">🌐 {LANG_NAME[selected.lang]}</span>}
+                        {LANG_NAME[selected.lang] && <span className="bg-white/10 border border-white/10 px-2.5 py-1 rounded-full"><Ico name="globe" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em]" /> {LANG_NAME[selected.lang]}</span>}
                       </div>
                       {selected.overview && <p className="text-sm text-gray-300 line-clamp-4 leading-relaxed">{selected.overview}</p>}
                       <button type="button" onClick={() => setSelected(null)} className="text-xs text-gray-400 hover:text-white underline underline-offset-4 cursor-pointer">
@@ -363,9 +362,7 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
                 {selSite && (
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl bg-green-500/10 border border-green-500/30 px-4 py-3">
                     <p className="text-sm text-green-300 sm:mr-auto">✓ Good news, this is already on CineLabz!</p>
-                    <button type="button" onClick={() => onOpenTitle?.(selSite)} className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-xl text-sm font-bold cursor-pointer transition">
-                      ▶ Watch now
-                    </button>
+                    <button type="button" onClick={() => onOpenTitle?.(selSite)} className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-xl text-sm font-bold cursor-pointer transition"><Ico name="play" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em] mr-1" />Watch now</button>
                   </div>
                 )}
                 {!selSite && selAsked && <p className="text-sm text-yellow-300 bg-yellow-500/10 border border-yellow-500/30 rounded-2xl px-4 py-3">You already requested this one. Check its status below.</p>}
@@ -424,9 +421,7 @@ export default function RequestPage({ user, authLoading, onSignIn, onBack, tg, o
                         </div>
                         <Stepper status={r.status} />
                         {here && (
-                          <button onClick={() => onOpenTitle?.(here)} className="text-xs font-bold text-green-400 hover:text-green-300 cursor-pointer">
-                            ▶ Watch now
-                          </button>
+                          <button onClick={() => onOpenTitle?.(here)} className="text-xs font-bold text-green-400 hover:text-green-300 cursor-pointer"><Ico name="play" className="inline-block w-[1.1em] h-[1.1em] align-[-0.18em] mr-1" />Watch now</button>
                         )}
                       </div>
                     </li>

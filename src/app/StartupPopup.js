@@ -4,6 +4,7 @@
 //  - <StartupPopup />  : shown on the website when someone opens it (at most once a day per device).
 //                        The text is set in the admin panel (Popup tab) and stored in settings/popup.
 //  - <PopupCard />     : just the card (the admin panel uses it for the live preview).
+import { CuteText, Ico } from "./Icons";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { doc, getDoc } from "firebase/firestore";
@@ -20,15 +21,13 @@ export function PopupCard({ pop, onClose }) {
       <div className="h-1.5 bg-gradient-to-r from-red-700 via-red-500 to-red-700" />
       <div className="p-6 sm:p-7">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center text-xl flex-shrink-0">📢</div>
+          <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center text-xl flex-shrink-0"><CuteText>📢</CuteText></div>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg sm:text-xl font-black leading-snug break-words">{pop.title || "CineLabz"}</h2>
             <p className="text-sm text-gray-300 mt-2 leading-relaxed whitespace-pre-line break-words">{pop.message}</p>
           </div>
           {onClose && (
-            <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center text-sm transition cursor-pointer flex-shrink-0">
-              ✕
-            </button>
+            <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center text-sm transition cursor-pointer flex-shrink-0"><Ico name="close" className="w-4 h-4" /></button>
           )}
         </div>
         <div className="flex gap-2 mt-6">

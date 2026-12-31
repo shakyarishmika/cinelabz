@@ -7,6 +7,7 @@
 //  - If notifications were already allowed, this device is quietly linked to the signed-in user.
 //  iPhone note: web push only works after "Add to Home Screen" (iOS 16.4+). In a normal Safari tab
 //  nothing is shown, because the browser doesn't support it there.
+import { CuteText } from "./Icons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
@@ -137,7 +138,7 @@ export default function NotificationBell({ user }) {
             aria-label="Turn on notifications"
           >
             <div className="flex items-start gap-3">
-              <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center text-xl flex-shrink-0">🔔</div>
+              <div className="w-11 h-11 rounded-full bg-red-600/15 border border-red-600/40 flex items-center justify-center text-xl flex-shrink-0"><CuteText>🔔</CuteText></div>
               <div className="min-w-0 flex-1">
                 <p className="font-black text-base">Turn on notifications?</p>
                 <p className="text-sm text-gray-300 mt-1 leading-relaxed">
