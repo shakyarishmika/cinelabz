@@ -8,8 +8,8 @@ import { Ico } from "./Icons";
 // This is a general template, NOT legal advice. Ask a lawyer to check it for your country.
 
 const SITE_NAME = "CineLabz";
-const CONTACT_EMAIL = "dmca@yourdomain.com"; // <-- change this
-const LAST_UPDATED = "October 2026";
+const CONTACT_EMAIL = "dmca@cinelabz.com"; // <-- change this
+const LAST_UPDATED = "January 2027";
 
 const Section = ({ title, children }) => (
   <section className="space-y-3">

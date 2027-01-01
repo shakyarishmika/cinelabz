@@ -53,7 +53,7 @@ const PAGE_SIZE = 20;
 const SOCIAL_LINKS = [
   {
     name: "Facebook",
-    href: "https://facebook.com/",
+    href: "https://facebook.com/shakyarishmika",
     hover: "hover:bg-[#1877F2] hover:shadow-[#1877F2]/40",
     icon: (
       <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -63,7 +63,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: "Instagram",
-    href: "https://instagram.com/",
+    href: "https://instagram.com/shakya_rishmika",
     hover: "hover:bg-gradient-to-tr hover:from-[#f9a825] hover:via-[#e1306c] hover:to-[#833ab4] hover:shadow-[#e1306c]/40",
     icon: (
       <svg className="w-5 h-5 fill-none stroke-current" strokeWidth="2" viewBox="0 0 24 24">
@@ -75,7 +75,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: "GitHub",
-    href: "https://github.com/",
+    href: "https://github.com/shakyarishmika",
     hover: "hover:bg-[#333] hover:shadow-white/20",
     icon: (
       <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
